@@ -5,6 +5,30 @@ Terraform for the infrastructure of my DEPI DevOps graduation project: a VPC and
 Part of a three-repo project: **eks-terraform-infra** (this repo), [k8s-applications](https://github.com/workytip/k8s-applications) (manifests and the Jenkins pipeline) and [sample-node-apps](https://github.com/workytip/sample-node-apps) (the apps).
 Project docs: https://k8s-ci-cd-blueprint.lovable.app
 
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph AWS["AWS eu-central-1"]
+    subgraph VPC["VPC 10.0.0.0/16"]
+      subgraph Pub["Public subnets (2 AZs)"]
+        LB[Load balancers]
+        NAT[NAT gateway]
+      end
+      subgraph Priv["Private subnets (2 AZs)"]
+        NG["EKS managed node group<br/>2 x t3.small"]
+      end
+    end
+    CP[EKS control plane 1.28]
+    IAM[IAM roles: cluster, nodes]
+  end
+  TF[Terraform] --> VPC & CP & IAM
+  CP --- NG
+  NG --> NAT
+  LB --> NG
+  NG --> J[Jenkins + apps<br/>see k8s-applications]
+```
+
 ## What it creates
 
 - **VPC** (`terraform-aws-modules/vpc`): two availability zones, public subnets `10.0.101.0/24` and `10.0.102.0/24`, private subnets `10.0.1.0/24` and `10.0.2.0/24`
